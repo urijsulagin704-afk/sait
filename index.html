@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b0f">
+  <title>OVER-LAST</title>
+
+  <style>
+    :root {
+      --fog: 0;
+      --recede: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      height: 100%;
+      background: #0b0b0f;
+      scroll-snap-type: y proximity;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    html::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Пока идёт плавный переход — снап не мешает */
+    html.is-animating {
+      scroll-snap-type: none;
+    }
+
+    body {
+      min-height: 100%;
+      overflow-x: hidden;
+      background: #0b0b0f;
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+
+    /* ===== Фон ===== */
+    .page-bg {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #0b0b0f;
+      transform: scale(1.06) translate3d(0, calc(var(--fog, 0) * 2.2vh), 0);
+      pointer-events: none;
+    }
+
+    .page-bg-overlay {
+      position: fixed;
+      z-index: 1;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 80% 10%, rgba(255, 20, 50, .18), transparent 55%),
+        linear-gradient(180deg, rgba(11, 11, 15, .25) 0%, rgba(11, 11, 15, .55) 100%);
+      pointer-events: none;
+    }
+
+    /* Затуманивание фона: появляется при прокрутке вниз */
+    .page-fog {
+      position: fixed;
+      z-index: 2;
+      inset: 0;
+      opacity: var(--fog);
+      background: rgba(9, 9, 12, calc(var(--fog) * .55));
+      backdrop-filter: blur(calc(var(--fog) * 22px)) saturate(.9);
+      -webkit-backdrop-filter: blur(calc(var(--fog) * 22px)) saturate(.9);
+      pointer-events: none;
+      will-change: opacity, backdrop-filter;
+    }
+
+    /* ===== Зерно и свет за курсором ===== */
+    .page-glow {
+      position: fixed;
+      z-index: 5;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .7s ease;
+      background: radial-gradient(
+        460px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 42, 74, .1),
+        transparent 66%
+      );
+      mix-blend-mode: screen;
+    }
+
+    .page-glow.is-on {
+      opacity: 1;
+    }
+
+    .page-grain {
+      position: fixed;
+      z-index: 6;
+      inset: 0;
+      opacity: .05;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+      background-size: 160px 160px;
+      mix-blend-mode: overlay;
+      pointer-events: none;
+    }
+    /* ===== Прокрутка по экранам ===== */
+    .stage {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+    }
+
+    .panel {
+      position: relative;
+      height: 100vh;
+      height: 100svh;
+      display: grid;
+      place-items: center;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+
+    /* ===== Центральный текст ===== */
+    .page-center {
+      display: grid;
+      justify-items: center;
+      gap: clamp(8px, 1.4vh, 20px);
+      padding: 4vmin;
+      text-align: center;
+      pointer-events: none;
+      user-select: none;
+      opacity: calc(1 - var(--recede) * 1.25);
+      transform: translateY(calc(var(--recede) * -7vh)) scale(calc(1 - var(--recede) * .16));
+      filter: blur(calc(var(--recede) * 5px));
+      will-change: transform, opacity, filter;
+    }
+
+    .page-mark {
+      position: relative;
+      color: rgba(0, 0, 0, .58);
+      font-size: clamp(40px, 8.6vw, 128px);
+      font-weight: 900;
+      line-height: .92;
+      letter-spacing: -.02em;
+      white-space: nowrap;
+      text-shadow:
+        0 0 1px rgba(255, 255, 255, .4),
+        0 0 26px rgba(255, 255, 255, .18),
+        0 0 90px rgba(255, 255, 255, .1);
+      -webkit-text-stroke: 1px rgba(255, 255, 255, .14);
+    }
+
+    .page-mark::before {
+      position: absolute;
+      z-index: -1;
+      inset: -22% -18%;
+      content: "";
+      background: radial-gradient(ellipse at center, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03) 55%, transparent 72%);
+    }
+
+    /* ===== Стрелка ===== */
+    .page-arrow {
+      position: relative;
+      width: 44px;
+      height: clamp(34px, 6vh, 64px);
+      margin-top: clamp(8px, 1.8vh, 22px);
+      border: 0;
+      background: none;
+      cursor: pointer;
+      pointer-events: auto;
+      animation: arrow-bob 2.6s ease-in-out infinite;
+      transition: filter .2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .page-arrow::before {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 1px;
+      height: calc(100% - 8px);
+      content: "";
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5));
+      transform: translateX(-50%);
+    }
+
+    .page-arrow::after {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      border-right: 1px solid rgba(255, 255, 255, .6);
+      border-bottom: 1px solid rgba(255, 255, 255, .6);
+      content: "";
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    .page-arrow:hover {
+      filter: brightness(1.6);
+    }
+
+    .page-arrow:focus-visible {
+      outline: 1px solid rgba(255, 255, 255, .5);
+      outline-offset: 6px;
+    }
+
+    @keyframes arrow-bob {
+      0%,
+      100% {
+        opacity: .45;
+        transform: translateY(0);
+      }
+
+      50% {
+        opacity: .9;
+        transform: translateY(4px);
+      }
+    }
+
+    /* ===== Квадраты на втором экране ===== */
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(14px, 2.4vw, 30px);
+      width: min(82vw, 760px);
+      padding: 0 4vmin;
+      transform: translateY(calc((1 - var(--fog)) * 24px));
+    }
+
+    /* Плитка вместе с подписью — один наклон на всю карточку */
+    .tile-item {
+      display: grid;
+      justify-items: center;
+      gap: clamp(8px, 1.2vh, 14px);
+      isolation: isolate;
+      opacity: clamp(0, calc((var(--fog) - .45 - var(--i, 0) * .075) * 2.6), 1);
+      transform: rotate(var(--rot, 0deg)) translateY(var(--shift, 0px));
+      transition: transform .35s ease;
+    }
+
+    /* Лёгкий разброс: каждый квадрат повёрнут и сдвинут по-своему */
+    .tile-item:nth-child(1) {
+      --rot: -5.5deg;
+      --shift: 14px;
+      --i: 0;
+    }
+
+    .tile-item:nth-child(2) {
+      --rot: 2.5deg;
+      --shift: -10px;
+      --i: 1;
+    }
+
+    .tile-item:nth-child(3) {
+      --rot: -3deg;
+      --shift: 18px;
+      --i: 2;
+    }
+
+    .tile-item:hover {
+      transform: rotate(var(--rot, 0deg)) translateY(calc(var(--shift, 0px) - 10px));
+    }
+
+    .tile {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border: 1px solid rgba(255, 255, 255, .13);
+      border-radius: clamp(10px, 1.3vw, 18px);
+      background:
+        radial-gradient(circle at 28% 18%, rgba(255, 36, 70, .17), transparent 62%),
+        linear-gradient(150deg, rgba(255, 255, 255, .06), rgba(10, 10, 14, .38));
+      background-color: #0b0b0f;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .08),
+        0 18px 40px rgba(0, 0, 0, .35);
+      transition: border-color .35s ease, box-shadow .35s ease;
+    }
+
+    /* Видео внутри квадрата */
+    .tile-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #0b0b0f;
+      object-fit: cover;
+      border-radius: inherit;
+    }
+
+    /* Тонировка поверх видео — чтобы альбомы жили в стиле фона */
+    .tile::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+      border-radius: inherit;
+      background:
+        radial-gradient(circle at 30% 15%, rgba(255, 36, 70, .16), transparent 62%),
+        linear-gradient(160deg, rgba(11, 11, 15, .12), rgba(11, 11, 15, .5));
+      pointer-events: none;
+    }
+
+    .tile-item:hover .tile {
+      border-color: rgba(251, 37, 71, .5);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .12),
+        0 22px 48px rgba(0, 0, 0, .4),
+        0 0 26px rgba(251, 37, 71, .18);
+    }
+
+    .tile-label {
+      color: rgba(255, 255, 255, .62);
+      font-size: clamp(10px, 1.05vw, 13px);
+      font-weight: 600;
+      letter-spacing: .16em;
+      text-align: center;
+      text-transform: uppercase;
+      text-shadow: 0 1px 14px rgba(0, 0, 0, .6);
+      white-space: nowrap;
+    }
+    /* ===== Горизонтальный список проектов ===== */
+    [hidden] {
+      display: none !important;
+    }
+
+    .projects {
+      display: flex;
+      gap: clamp(12px, 1.6vw, 20px);
+      width: 100%;
+      padding: 2px 2px 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .projects::-webkit-scrollbar {
+      display: none;
+    }
+
+    .project {
+      flex: 0 0 clamp(180px, 24vw, 260px);
+      display: grid;
+      align-content: space-between;
+      gap: clamp(18px, 3vh, 34px);
+      min-height: clamp(150px, 22vh, 210px);
+      padding: clamp(16px, 1.6vw, 22px);
+      border: 1px solid rgba(255, 255, 255, .13);
+      border-radius: clamp(12px, 1.2vw, 18px);
+      background:
+        radial-gradient(circle at 25% 12%, rgba(255, 36, 70, .15), transparent 60%),
+        linear-gradient(155deg, rgba(255, 255, 255, .07), rgba(10, 10, 14, .45));
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .08),
+        0 18px 40px rgba(0, 0, 0, .35);
+      scroll-snap-align: start;
+      transition: border-color .3s ease, box-shadow .3s ease, transform .3s ease;
+    }
+
+    .project:hover {
+      border-color: rgba(251, 37, 71, .5);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .12),
+        0 22px 48px rgba(0, 0, 0, .4),
+        0 0 26px rgba(251, 37, 71, .18);
+      transform: translateY(-4px);
+    }
+
+    .project-name {
+      color: rgba(255, 255, 255, .78);
+      font-size: clamp(11px, 1vw, 13px);
+      font-weight: 600;
+      letter-spacing: .14em;
+      line-height: 1.5;
+      text-transform: uppercase;
+    }
+
+    .project-desc {
+      margin-top: 10px;
+      color: rgba(255, 255, 255, .55);
+      font-size: clamp(11px, 1vw, 13px);
+      font-weight: 400;
+      letter-spacing: 0;
+      line-height: 1.6;
+      text-transform: none;
+    }
+
+    .project-price {
+      margin-top: 10px;
+      color: #fff;
+      font-size: clamp(18px, 1.9vw, 26px);
+      font-weight: 800;
+      letter-spacing: -.01em;
+      text-shadow: 0 0 22px rgba(255, 36, 70, .25);
+    }
+
+    .project-note {
+      margin-top: 6px;
+      color: rgba(255, 255, 255, .4);
+      font-size: clamp(10px, .9vw, 12px);
+      letter-spacing: .04em;
+    }
+
+    .reviews {
+      width: 100%;
+      min-height: clamp(180px, 34vh, 300px);
+      border: 1px dashed rgba(255, 255, 255, .12);
+      border-radius: clamp(12px, 1.2vw, 18px);
+      background: rgba(255, 255, 255, .02);
+    }
+
+    .project-tag {
+      padding-top: clamp(12px, 1.6vh, 18px);
+      border-top: 1px solid rgba(255, 255, 255, .1);
+      color: rgba(255, 255, 255, .45);
+      font-size: clamp(9px, .82vw, 11px);
+      font-weight: 600;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    /* ===== Просмотр альбома ===== */
+    .tile-item {
+      cursor: pointer;
+    }
+
+    .tile-item:focus-visible {
+      outline: 1px solid rgba(255, 255, 255, .45);
+      outline-offset: 6px;
+      border-radius: 14px;
+    }
+
+    .album-view {
+      position: fixed;
+      z-index: 20;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: clamp(16px, 4vw, 48px);
+      background: rgba(9, 9, 12, .8);
+      backdrop-filter: blur(18px) saturate(.9);
+      -webkit-backdrop-filter: blur(18px) saturate(.9);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .35s ease, visibility .35s;
+    }
+
+    .album-view.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .album-card {
+      display: grid;
+      gap: clamp(12px, 2vh, 20px);
+      width: min(92vw, 1100px);
+      transform: scale(.94) translateY(14px);
+      transition: transform .45s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    .album-view.is-open .album-card {
+      transform: scale(1) translateY(0);
+    }
+
+    .album-video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: clamp(12px, 1.4vw, 20px);
+      background: #0b0b0f;
+      object-fit: cover;
+      box-shadow:
+        0 30px 80px rgba(0, 0, 0, .55),
+        0 0 60px rgba(251, 37, 71, .12);
+    }
+
+    .album-title {
+      color: rgba(255, 255, 255, .78);
+      font-size: clamp(12px, 1.3vw, 15px);
+      font-weight: 600;
+      letter-spacing: .3em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .album-back {
+      position: fixed;
+      top: clamp(16px, 3vh, 28px);
+      left: clamp(16px, 3vw, 28px);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 99px;
+      background: rgba(255, 255, 255, .05);
+      color: rgba(255, 255, 255, .8);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color .2s, color .2s, background .2s;
+    }
+
+    .album-back:hover {
+      border-color: rgba(251, 37, 71, .55);
+      background: rgba(255, 255, 255, .08);
+      color: #fff;
+    }
+
+    html.is-locked {
+      overflow: hidden;
+    }
+    /* ===== Подпись автора ===== */
+    .page-credit {
+      position: fixed;
+      z-index: 4;
+      right: 0;
+      bottom: clamp(16px, 3.4vh, 34px);
+      left: 0;
+      color: rgba(255, 255, 255, .42);
+      font-size: clamp(10px, 1vw, 12px);
+      font-weight: 600;
+      letter-spacing: .34em;
+      text-align: center;
+      text-transform: uppercase;
+      text-shadow: 0 1px 12px rgba(0, 0, 0, .55);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .page-credit span {
+      color: rgba(255, 255, 255, .78);
+      letter-spacing: .18em;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .page-arrow {
+        animation: none;
+        opacity: .75;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <video class="page-bg" autoplay muted loop playsinline preload="auto">
+    <source src="background1.mp4" type="video/mp4">
+  </video>
+  <div class="page-bg-overlay" aria-hidden="true"></div>
+  <div class="page-fog" aria-hidden="true"></div>
+<div class="page-glow" aria-hidden="true"></div>
+
+  <main class="stage" id="stage">
+    <section class="panel">
+      <div class="page-center">
+        <div class="page-mark">MADE BY .,</div>
+        <button class="page-arrow" id="scrollDown" type="button" aria-label="Листать вниз"></button>
+      </div>
+
+      <p class="page-credit">made by <span>.,</span></p>
+    </section>
+
+    <section class="panel" id="second">
+      <div class="tiles">
+        <div class="tile-item" role="button" tabindex="0" data-mode="projects" data-src="albom1.mp4" data-title="Мои проекты">
+          <div class="tile">
+            <video class="tile-video" muted loop playsinline preload="metadata">
+              <source src="albom1.mp4" type="video/mp4">
+            </video>
+          </div>
+          <span class="tile-label">Мои проекты</span>
+        </div>
+
+        <div class="tile-item" role="button" tabindex="0" data-mode="reviews" data-src="albom2.mp4" data-title="Отзывы">
+          <div class="tile">
+            <video class="tile-video" muted loop playsinline preload="metadata">
+              <source src="albom2.mp4" type="video/mp4">
+            </video>
+          </div>
+          <span class="tile-label">Отзывы</span>
+        </div>
+
+        <div class="tile-item" role="button" tabindex="0" data-mode="pricing" data-src="albom3.mp4" data-title="Стоимость">
+          <div class="tile">
+            <video class="tile-video" muted loop playsinline preload="metadata">
+              <source src="albom3.mp4" type="video/mp4">
+            </video>
+          </div>
+          <span class="tile-label">Стоимость</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="page-grain" aria-hidden="true"></div>
+
+  <div class="album-view" id="albumView" role="dialog" aria-modal="true" aria-label="Просмотр альбома">
+    <button class="album-back" id="albumBack" type="button">← Назад</button>
+    <div class="album-card">
+      <video class="album-video" id="albumVideo" muted loop playsinline preload="metadata"></video>
+      <div class="reviews" id="reviewsList" hidden></div>
+
+      <div class="projects" id="pricingList" hidden>
+        <article class="project">
+          <div>
+            <p class="project-name">Простой сайт</p>
+            <p class="project-price">500 ₽</p>
+            <p class="project-note">одна страница · 1 день</p>
+          </div>
+          <p class="project-tag">Что-то простенькое</p>
+        </article>
+
+        <article class="project">
+          <div>
+            <p class="project-name">Сайт с несколькими блоками</p>
+            <p class="project-price">3 500 – 5 000 ₽</p>
+            <p class="project-note">3–5 экранов · 3–5 дней</p>
+          </div>
+          <p class="project-tag">Средний проект</p>
+        </article>
+
+        <article class="project">
+          <div>
+            <p class="project-name">Сайт для большого проекта</p>
+            <p class="project-price">от 20 000 ₽</p>
+            <p class="project-note">много страниц · от 2 недель</p>
+          </div>
+          <p class="project-tag">Сложный сайт</p>
+        </article>
+      </div>
+
+      <div class="projects" id="projectsList" hidden>
+        <article class="project">
+          <div>
+            <p class="project-name">Сайт барбершопа</p>
+            <p class="project-desc">Лендинг с онлайн-записью, галереей работ и адаптивом под телефон</p>
+          </div>
+          <p class="project-tag">Лендинг · 2024</p>
+        </article>
+
+        <article class="project">
+          <div>
+            <p class="project-name">Магазин одежды</p>
+            <p class="project-desc">Каталог с фильтрами, корзина и оплата картой</p>
+          </div>
+          <p class="project-tag">Интернет-магазин · 2024</p>
+        </article>
+
+        <article class="project">
+          <div>
+            <p class="project-name">Портфолио фотографа</p>
+            <p class="project-desc">Галерея с ленивой загрузкой и плавными переходами между сериями</p>
+          </div>
+          <p class="project-tag">Визитка · 2025</p>
+        </article>
+      </div>
+      <p class="album-title" id="albumTitle"></p>
+    </div>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+
+    // Страница всегда открывается сверху — туман включается только при прокрутке
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    window.addEventListener("pageshow", () => {
+      if (window.scrollY > 0) {
+        window.scrollTo({ top: 0, behavior: "auto" });
+      }
+    });
+
+    function updateProgress() {
+      frame = 0;
+      const progress = Math.min(1, Math.max(0, window.scrollY / window.innerHeight));
+      root.style.setProperty("--fog", progress.toFixed(3));
+      root.style.setProperty("--recede", progress.toFixed(3));
+    }
+
+    window.addEventListener("scroll", () => {
+      if (!frame) frame = requestAnimationFrame(updateProgress);
+    }, { passive: true });
+
+    // Мягкий свет за курсором
+    const glow = document.querySelector(".page-glow");
+    let glowFrame = 0;
+    let glowX = 0;
+    let glowY = 0;
+
+    function paintGlow() {
+      glowFrame = 0;
+      root.style.setProperty("--mx", glowX + "px");
+      root.style.setProperty("--my", glowY + "px");
+    }
+
+    window.addEventListener("pointermove", (event) => {
+      glowX = event.clientX;
+      glowY = event.clientY;
+      glow.classList.add("is-on");
+      if (!glowFrame) glowFrame = requestAnimationFrame(paintGlow);
+    }, { passive: true });
+
+    let animating = false;
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function goToPanel(index) {
+      if (animating) return;
+
+      const target = Math.max(0, Math.min(1, index)) * window.innerHeight;
+      const start = window.scrollY;
+      const distance = target - start;
+      if (!distance) return;
+
+      if (reduceMotion.matches) {
+        window.scrollTo(0, target);
+        return;
+      }
+
+      animating = true;
+      root.classList.add("is-animating");
+      const startedAt = performance.now();
+      const duration = 820;
+
+      function step(now) {
+        const t = Math.min(1, (now - startedAt) / duration);
+        window.scrollTo(0, start + distance * easeOutCubic(t));
+
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          animating = false;
+          root.classList.remove("is-animating");
+        }
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    window.addEventListener("wheel", (event) => {
+      if (Math.abs(event.deltaY) < 6) return;
+      event.preventDefault();
+      if (animating) return;
+
+      const index = Math.round(window.scrollY / window.innerHeight);
+      goToPanel(index + (event.deltaY > 0 ? 1 : -1));
+    }, { passive: false });
+
+    document.getElementById("scrollDown").addEventListener("click", () => goToPanel(1));
+
+    // Альбомы играют только когда второй экран на виду
+    const albumVideos = document.querySelectorAll(".tile-video");
+
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          const video = entry.target;
+
+          if (entry.isIntersecting) {
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
+        });
+      }, { threshold: 0.25 });
+
+      albumVideos.forEach((video) => observer.observe(video));
+    } else {
+      albumVideos.forEach((video) => video.play().catch(() => {}));
+    }
+
+    // ===== Открытие альбома =====
+    const albumView = document.getElementById("albumView");
+    const albumVideo = document.getElementById("albumVideo");
+    const albumTitle = document.getElementById("albumTitle");
+    const tileItems = [...document.querySelectorAll(".tile-item")];
+
+    function pauseTiles() {
+      albumVideos.forEach((video) => video.pause());
+    }
+
+    function resumeTiles() {
+      if (window.scrollY >= window.innerHeight * 0.5) {
+        albumVideos.forEach((video) => video.play().catch(() => {}));
+      }
+    }
+
+    const projectsList = document.getElementById("projectsList");
+    const pricingList = document.getElementById("pricingList");
+    const reviewsList = document.getElementById("reviewsList");
+
+    function openAlbum(mode, source, title) {
+      const isVideo = mode === "video";
+
+      albumTitle.textContent = title;
+      albumVideo.hidden = !isVideo;
+      projectsList.hidden = mode !== "projects";
+      pricingList.hidden = mode !== "pricing";
+      reviewsList.hidden = mode !== "reviews";
+
+      if (isVideo) {
+        albumVideo.src = source;
+        albumVideo.play().catch(() => {});
+      } else {
+        albumVideo.pause();
+        albumVideo.removeAttribute("src");
+      }
+
+      albumView.classList.add("is-open");
+      root.classList.add("is-locked");
+      pauseTiles();
+      document.getElementById("albumBack").focus({ preventScroll: true });
+    }
+
+    function closeAlbum() {
+      albumView.classList.remove("is-open");
+      albumVideo.pause();
+      root.classList.remove("is-locked");
+      resumeTiles();
+    }
+
+    tileItems.forEach((item) => {
+      const open = () => openAlbum(item.dataset.mode || "video", item.dataset.src, item.dataset.title);
+
+      item.addEventListener("click", open);
+
+      item.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          open();
+        }
+      });
+    });
+
+    document.getElementById("albumBack").addEventListener("click", closeAlbum);
+
+    albumView.addEventListener("click", (event) => {
+      if (event.target === albumView) closeAlbum();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && albumView.classList.contains("is-open")) {
+        closeAlbum();
+      }
+    });
+
+    updateProgress();
+  </script>
+</body>
+</html>
