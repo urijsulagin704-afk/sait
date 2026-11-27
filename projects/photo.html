@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Егор Волков — фотограф</title>
+<style>
+  :root {
+    --bg: #090a0a;
+    --ink: #ece7df;
+    --muted: #9c968c;
+    --line: rgba(236, 231, 223, .13);
+    --accent: #c9a468;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  a { color: inherit; text-decoration: none; }
+
+  button { font: inherit; color: inherit; }
+
+  .wrap { width: min(1180px, 100% - 48px); margin-inline: auto; }
+
+  .eyebrow {
+    margin: 0;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .3em;
+    text-transform: uppercase;
+  }
+
+  /* ===== Шапка ===== */
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(9, 10, 10, .84);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .bar { display: flex; align-items: center; gap: 26px; height: 68px; }
+
+  .brand {
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: .26em;
+    text-transform: uppercase;
+  }
+
+  .nav {
+    display: flex;
+    gap: 22px;
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .nav a:hover { color: var(--ink); }
+
+  .mail {
+    padding: 9px 15px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 11.5px;
+    letter-spacing: .1em;
+    transition: border-color .25s ease, color .25s ease;
+  }
+
+  .mail:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ===== Первый экран ===== */
+  .hero { padding: clamp(64px, 12vh, 132px) 0 clamp(40px, 7vh, 72px); }
+
+  .hero h1 {
+    margin: 22px 0 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: clamp(46px, 8.6vw, 116px);
+    line-height: .94;
+    letter-spacing: -.02em;
+    text-transform: uppercase;
+  }
+
+  .hero h1 em {
+    display: block;
+    font-style: italic;
+    text-transform: none;
+    color: var(--accent);
+  }
+
+  .hero-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 40px;
+    align-items: flex-end;
+    margin-top: 40px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+
+  .hero-foot p { margin: 0; max-width: 42ch; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+  .hero-foot span { margin-left: auto; color: var(--muted); font-size: 11px; letter-spacing: .22em; text-transform: uppercase; }
+
+  /* ===== Галерея ===== */
+  .works { padding-bottom: clamp(50px, 8vh, 88px); }
+
+  .works-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .works-head h2 {
+    margin: 0;
+    font-family: Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(22px, 2.4vw, 32px);
+  }
+
+  .works-head span { color: var(--muted); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: clamp(10px, 1.2vw, 18px);
+    margin-top: 22px;
+  }
+
+  .span-4 { grid-column: span 4; }
+  .span-5 { grid-column: span 5; }
+  .span-7 { grid-column: span 7; }
+
+  .ratio-3-2 { aspect-ratio: 3 / 2; }
+  .ratio-16-9 { aspect-ratio: 16 / 9; }
+  .ratio-3-4 { aspect-ratio: 3 / 4; }
+
+  .shot {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: #111;
+    cursor: zoom-in;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .shot .art {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    transition: transform .8s cubic-bezier(.22, 1, .36, 1), filter .5s ease;
+  }
+
+  .shot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+    background-size: 140px 140px;
+    mix-blend-mode: overlay;
+    opacity: .14;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .shot::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 120px rgba(0, 0, 0, .45);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .shot:hover .art { transform: scale(1.035); }
+
+  .shot:hover .cap { opacity: 1; transform: translateY(0); }
+
+  .cap {
+    position: absolute;
+    z-index: 3;
+    left: 14px;
+    right: 14px;
+    bottom: 12px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(236, 231, 223, .22);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity .35s ease, transform .35s ease;
+    text-align: left;
+  }
+
+  .cap b { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-shadow: 0 1px 10px rgba(0, 0, 0, .6); }
+
+  .cap i {
+    font-style: normal;
+    color: rgba(236, 231, 223, .7);
+    font-size: 10.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .no {
+    position: absolute;
+    z-index: 3;
+    top: 10px;
+    left: 12px;
+    color: rgba(236, 231, 223, .55);
+    font-size: 10.5px;
+    letter-spacing: .2em;
+  }
+
+  /* ===== Обо мне ===== */
+  .about {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(28px, 5vw, 70px);
+    padding: clamp(44px, 7vh, 76px) 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .about h2 {
+    margin: 14px 0 0;
+    font-family: Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(28px, 3.6vw, 44px);
+    line-height: 1.12;
+  }
+
+  .about p { margin: 20px 0 0; color: var(--muted); font-size: 14px; line-height: 1.8; }
+
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-content: start; }
+
+  .fact { padding: 16px 0; border-top: 1px solid var(--line); }
+
+  .fact b {
+    display: block;
+    font-family: Georgia, serif;
+    font-size: clamp(22px, 2.4vw, 30px);
+    font-weight: 400;
+  }
+
+  .fact span { color: var(--muted); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }
+
+  /* ===== Контакты ===== */
+  .contact { padding: clamp(44px, 7vh, 76px) 0 clamp(50px, 8vh, 84px); border-top: 1px solid var(--line); }
+
+  .contact a.big {
+    display: inline-block;
+    margin-top: 20px;
+    font-family: Georgia, serif;
+    font-size: clamp(28px, 5vw, 62px);
+    letter-spacing: -.01em;
+    border-bottom: 1px solid rgba(201, 164, 104, .5);
+    transition: color .3s ease, border-color .3s ease;
+  }
+
+  .contact a.big:hover { color: var(--accent); border-color: var(--accent); }
+
+  .contact .row { display: flex; flex-wrap: wrap; gap: 26px; margin-top: 30px; color: var(--muted); font-size: 12px; letter-spacing: .06em; }
+
+  footer { border-top: 1px solid var(--line); padding: 26px 0 34px; }
+
+  .foot { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; color: var(--muted); font-size: 11.5px; letter-spacing: .08em; }
+
+  /* ===== Просмотр кадра ===== */
+  .light {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(16px, 4vh, 40px) clamp(16px, 5vw, 60px);
+    background: #050606;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .35s ease, visibility .35s ease;
+  }
+
+  .light.on { opacity: 1; visibility: visible; }
+
+  .light-art {
+    width: min(1100px, 100%);
+    max-height: 74vh;
+    aspect-ratio: 3 / 2;
+    background-size: cover;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, .7);
+  }
+
+  .light-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    width: min(1100px, 100%);
+    margin-top: 18px;
+  }
+
+  .light-bar h3 { margin: 0; font-family: Georgia, serif; font-weight: 400; font-size: 20px; }
+
+  .light-bar p { margin: 4px 0 0; color: var(--muted); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; }
+
+  .ctrl { display: flex; gap: 8px; }
+
+  .ctrl button {
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition: border-color .25s ease, color .25s ease;
+  }
+
+  .ctrl button:hover { border-color: var(--accent); color: var(--accent); }
+
+  .ctrl .close { margin-left: 10px; }
+
+  @media (max-width: 860px) {
+    .nav { display: none; }
+    .span-4, .span-5, .span-7 { grid-column: span 12; }
+    .ratio-3-4 { aspect-ratio: 3 / 2; }
+    .about { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="brand" href="#top">Егор Волков</a>
+      <nav class="nav">
+        <a href="#works">Работы</a>
+        <a href="#about">Обо мне</a>
+        <a href="#contact">Контакты</a>
+      </nav>
+      <a class="mail" href="#contact">hello@volkov.photo</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="wrap hero">
+      <p class="eyebrow">Фотограф · Москва · с 2016 года</p>
+      <h1>Тихая съёмка <em>о свете и людях</em></h1>
+      <div class="hero-foot">
+        <p>Снимаю на плёнку и цифру: портреты, репортаж, съёмки для брендов. Люблю естественный свет, простые формы и кадры без суеты.</p>
+        <span>Портфолио 2016 — 2025</span>
+      </div>
+    </section>
+
+    <section class="wrap works" id="works">
+      <div class="works-head">
+        <h2>Избранные кадры</h2>
+        <span>7 кадров · нажмите, чтобы увеличить</span>
+      </div>
+      <div class="grid" id="grid">
+      <button class="shot span-5 ratio-3-2" type="button" data-i="0">
+        <span class="art" style="background: radial-gradient(120% 95% at 72% 8%, #f0c795 0%, rgba(240,199,149,0) 55%), linear-gradient(180deg, #c98b4e 0%, #8a5227 42%, #4a2a16 72%, #1c120c 100%);"></span>
+        <span class="cap"><b>Дюна</b><i>2023 · средний формат</i></span>
+        <span class="no">01</span>
+      </button>
+      <button class="shot span-7 ratio-16-9" type="button" data-i="1">
+        <span class="art" style="background: radial-gradient(circle at 68% 40%, #f6e8cf 0 5.5%, rgba(246,232,207,0) 6%), linear-gradient(180deg, #d2d8d5 0%, #b9c2c0 52%, #2b3538 52.2%, #1a2326 100%);"></span>
+        <span class="cap"><b>Берег</b><i>2023 · плёнка, 35 мм</i></span>
+        <span class="no">02</span>
+      </button>
+      <button class="shot span-4 ratio-3-4" type="button" data-i="2">
+        <span class="art" style="background: linear-gradient(180deg, rgba(198, 212, 200, .20) 0%, rgba(198, 212, 200, 0) 58%), linear-gradient(90deg, #0b100e 0 4%, #1a2620 4% 6%, #090d0c 6% 15%, #24332b 15% 16.5%, #0b100e 16.5% 27%, #17221d 27% 29%, #080c0b 29% 41%, #202e27 41% 42%, #0a0e0d 42% 56%, #1b2721 56% 58%, #090d0c 58% 71%, #22302a 71% 72%, #0b100e 72% 87%, #18241e 87% 89%, #080c0b 89% 100%);"></span>
+        <span class="cap"><b>Лес</b><i>2022 · цифра</i></span>
+        <span class="no">03</span>
+      </button>
+      <button class="shot span-4 ratio-3-4" type="button" data-i="3">
+        <span class="art" style="background: radial-gradient(circle at 50% 36%, #e8cba6 0 21%, #7c5a41 21.5% 34%, rgba(0,0,0,0) 35%), linear-gradient(180deg, #241c17 0%, #0b0908 100%);"></span>
+        <span class="cap"><b>Портрет</b><i>2024 · студия</i></span>
+        <span class="no">04</span>
+      </button>
+      <button class="shot span-4 ratio-3-4" type="button" data-i="4">
+        <span class="art" style="background: radial-gradient(ellipse 70% 60% at 38% 26%, #f8f5ef 0%, #e4e0d6 48%, #bdb8ac 78%, #9a958a 100%), linear-gradient(150deg, rgba(255, 255, 255, .25) 0%, rgba(0, 0, 0, 0) 45%, rgba(62, 58, 50, .35) 100%);"></span>
+        <span class="cap"><b>Соль</b><i>2024 · студия</i></span>
+        <span class="no">05</span>
+      </button>
+      <button class="shot span-5 ratio-3-2" type="button" data-i="5">
+        <span class="art" style="background: radial-gradient(ellipse 90% 70% at 50% 62%, #dcdcd6 0%, rgba(220,220,214,.35) 45%, rgba(220,220,214,0) 70%), linear-gradient(180deg, #a4a9a8 0%, #6c7374 55%, #3a4142 100%);"></span>
+        <span class="cap"><b>Туман</b><i>2023 · плёнка</i></span>
+        <span class="no">06</span>
+      </button>
+      <button class="shot span-7 ratio-16-9" type="button" data-i="6">
+        <span class="art" style="background: radial-gradient(circle at 74% 68%, #f8e8c6 0 0.9%, rgba(248,232,198,0) 1.2%), radial-gradient(circle at 74% 68%, rgba(248,232,198,.18) 0 6%, rgba(0,0,0,0) 6.5%), linear-gradient(180deg, #0a0e18 0%, #060810 60%, #04060a 100%);"></span>
+        <span class="cap"><b>Ночь</b><i>2022 · длинная выдержка</i></span>
+        <span class="no">07</span>
+      </button>
+      </div>
+    </section>
+
+    <section class="wrap about" id="about">
+      <div>
+        <p class="eyebrow">Обо мне</p>
+        <h2>Снимаю так, как выглядит момент, а не как его принято показывать</h2>
+        <p>Начинал с репортажа для городских изданий, последние пять лет работаю с брендами одежды и частными портретами. Сам делаю цветокоррекцию и печать — заказчик получает готовые файлы и, если нужно, отпечатки.</p>
+      </div>
+      <div class="facts">
+        <div class="fact"><b>9 лет</b><span>практики</span></div>
+        <div class="fact"><b>140+</b><span>съёмок</span></div>
+        <div class="fact"><b>40</b><span>публикаций</span></div>
+        <div class="fact"><b>3</b><span>персональные выставки</span></div>
+      </div>
+    </section>
+
+    <section class="wrap contact" id="contact">
+      <p class="eyebrow">Съёмка и сотрудничество</p>
+      <a class="big" href="mailto:hello@volkov.photo">hello@volkov.photo</a>
+      <div class="row">
+        <span>+7 900 000-00-00</span>
+        <span>Telegram · @volkov</span>
+        <span>Москва, выезд по России</span>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <span>© 2016—2025 Егор Волков</span>
+      <span>Все кадры — авторские</span>
+    </div>
+  </footer>
+
+  <div class="light" id="light" aria-hidden="true">
+    <div class="light-art" id="lightArt"></div>
+    <div class="light-bar">
+      <div>
+        <h3 id="lightTitle"></h3>
+        <p id="lightMeta"></p>
+      </div>
+      <div class="ctrl">
+        <button type="button" id="prev" aria-label="Предыдущий кадр">←</button>
+        <button type="button" id="next" aria-label="Следующий кадр">→</button>
+        <button type="button" class="close" id="close" aria-label="Закрыть">×</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const shots = [...document.querySelectorAll(".shot")];
+    const light = document.getElementById("light");
+    const art = document.getElementById("lightArt");
+    const title = document.getElementById("lightTitle");
+    const meta = document.getElementById("lightMeta");
+    let current = 0;
+
+    function show(index) {
+      current = (index + shots.length) % shots.length;
+      const shot = shots[current];
+      const caption = shot.querySelector(".cap");
+      art.style.background = shot.querySelector(".art").style.background;
+      title.textContent = caption.querySelector("b").textContent;
+      meta.textContent = caption.querySelector("i").textContent;
+    }
+
+    function open(index) {
+      show(index);
+      light.classList.add("on");
+      light.setAttribute("aria-hidden", "false");
+      document.getElementById("close").focus({ preventScroll: true });
+    }
+
+    function close() {
+      light.classList.remove("on");
+      light.setAttribute("aria-hidden", "true");
+    }
+
+    shots.forEach((shot, index) => {
+      shot.addEventListener("click", () => open(index));
+    });
+
+    document.getElementById("close").addEventListener("click", close);
+    document.getElementById("prev").addEventListener("click", () => show(current - 1));
+    document.getElementById("next").addEventListener("click", () => show(current + 1));
+
+    light.addEventListener("click", (event) => {
+      if (event.target === light) close();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (!light.classList.contains("on")) return;
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        close();
+      }
+
+      if (event.key === "ArrowRight") show(current + 1);
+      if (event.key === "ArrowLeft") show(current - 1);
+    });
+  </script>
+</body>
+</html>

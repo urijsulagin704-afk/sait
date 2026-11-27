@@ -333,10 +333,13 @@
 
     .projects {
       display: flex;
+      justify-content: safe center;
       gap: clamp(12px, 1.6vw, 20px);
       width: 100%;
-      padding: 2px 2px 14px;
+      margin: -26px 0 -34px;
+      padding: 26px 0 34px;
       overflow-x: auto;
+      overflow-y: hidden;
       scroll-snap-type: x mandatory;
       scrollbar-width: none;
       -ms-overflow-style: none;
@@ -356,11 +359,14 @@
       border: 1px solid rgba(255, 255, 255, .13);
       border-radius: clamp(12px, 1.2vw, 18px);
       background:
-        radial-gradient(circle at 25% 12%, rgba(255, 36, 70, .15), transparent 60%),
-        linear-gradient(155deg, rgba(255, 255, 255, .07), rgba(10, 10, 14, .45));
+        radial-gradient(ellipse 90% 70% at 50% 0%, rgba(255, 36, 70, .09), transparent 70%),
+        linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(10, 10, 14, .5));
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .08),
-        0 18px 40px rgba(0, 0, 0, .35);
+        inset 0 1px 0 rgba(255, 255, 255, .06),
+        inset 0 -30px 50px -40px rgba(0, 0, 0, .8),
+        0 1px 2px rgba(0, 0, 0, .4),
+        0 10px 22px -12px rgba(0, 0, 0, .55),
+        0 26px 54px -30px rgba(0, 0, 0, .65);
       scroll-snap-align: start;
       transition: border-color .3s ease, box-shadow .3s ease, transform .3s ease;
     }
@@ -368,10 +374,41 @@
     .project:hover {
       border-color: rgba(251, 37, 71, .5);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .12),
-        0 22px 48px rgba(0, 0, 0, .4),
-        0 0 26px rgba(251, 37, 71, .18);
+        inset 0 1px 0 rgba(255, 255, 255, .1),
+        inset 0 -30px 50px -40px rgba(0, 0, 0, .75),
+        0 1px 2px rgba(0, 0, 0, .42),
+        0 14px 26px -12px rgba(0, 0, 0, .58),
+        0 30px 58px -28px rgba(0, 0, 0, .66),
+        0 0 22px rgba(251, 37, 71, .14);
       transform: translateY(-4px);
+    }
+
+    .project.is-link {
+      cursor: pointer;
+    }
+
+    .project.is-link:focus-visible {
+      outline: 2px solid rgba(251, 37, 71, .6);
+      outline-offset: 4px;
+    }
+
+    .project-tag {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .project-go {
+      color: rgba(251, 37, 71, .85);
+      letter-spacing: .12em;
+      white-space: nowrap;
+      transition: transform .3s ease, color .3s ease;
+    }
+
+    .project.is-link:hover .project-go {
+      color: rgba(251, 37, 71, 1);
+      transform: translateX(3px);
     }
 
     .project-name {
@@ -426,6 +463,55 @@
       letter-spacing: .18em;
       text-transform: uppercase;
     }
+    /* ===== Просмотр сайта проекта ===== */
+    .site-view {
+      position: fixed;
+      z-index: 30;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: #08080a;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .4s ease, visibility .4s ease;
+    }
+
+    .site-view.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .site-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px clamp(16px, 3vw, 30px);
+      border-bottom: 1px solid rgba(255, 255, 255, .1);
+      background: rgba(10, 10, 14, .92);
+    }
+
+    .site-bar .album-back {
+      position: static;
+      top: auto;
+      left: auto;
+    }
+
+    .site-name {
+      margin: 0 0 0 auto;
+      color: rgba(255, 255, 255, .55);
+      font-size: clamp(10px, .95vw, 12px);
+      font-weight: 600;
+      letter-spacing: .22em;
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .site-frame {
+      flex: 1;
+      width: 100%;
+      border: 0;
+      background: #0b0a09;
+    }
     /* ===== Просмотр альбома ===== */
     .tile-item {
       cursor: pointer;
@@ -479,8 +565,17 @@
       background: #0b0b0f;
       object-fit: cover;
       box-shadow:
-        0 30px 80px rgba(0, 0, 0, .55),
-        0 0 60px rgba(251, 37, 71, .12);
+        0 2px 8px rgba(0, 0, 0, .35),
+        0 20px 50px -18px rgba(0, 0, 0, .6),
+        0 40px 90px -40px rgba(0, 0, 0, .7),
+        0 0 50px rgba(251, 37, 71, .1);
+    }
+
+    .album-view[data-mode="projects"] .album-title,
+    .album-view[data-mode="pricing"] .album-title,
+    .album-view[data-mode="reviews"] .album-title {
+      order: -1;
+      margin-bottom: -4px;
     }
 
     .album-title {
@@ -511,6 +606,15 @@
       text-transform: uppercase;
       cursor: pointer;
       transition: border-color .2s, color .2s, background .2s;
+    }
+
+    .album-back:focus {
+      outline: none;
+    }
+
+    .album-back:focus-visible {
+      outline: 2px solid rgba(251, 37, 71, .55);
+      outline-offset: 3px;
     }
 
     .album-back:hover {
@@ -606,6 +710,13 @@
 
   <div class="page-grain" aria-hidden="true"></div>
 
+  <div class="site-view" id="siteView" aria-hidden="true">
+    <div class="site-bar">
+      <button class="album-back" id="siteBack" type="button">← Назад</button>
+      <p class="site-name" id="siteName"></p>
+    </div>
+    <iframe class="site-frame" id="siteFrame" title="Просмотр проекта" src="about:blank"></iframe>
+  </div>
   <div class="album-view" id="albumView" role="dialog" aria-modal="true" aria-label="Просмотр альбома">
     <button class="album-back" id="albumBack" type="button">← Назад</button>
     <div class="album-card">
@@ -642,28 +753,28 @@
       </div>
 
       <div class="projects" id="projectsList" hidden>
-        <article class="project">
+        <article class="project is-link" role="button" tabindex="0" data-site="projects/barber.html" data-name="Сайт барбершопа">
           <div>
             <p class="project-name">Сайт барбершопа</p>
             <p class="project-desc">Лендинг с онлайн-записью, галереей работ и адаптивом под телефон</p>
           </div>
-          <p class="project-tag">Лендинг · 2024</p>
+          <p class="project-tag"><span>Лендинг · 2024</span><span class="project-go">Смотреть →</span></p>
         </article>
 
-        <article class="project">
+        <article class="project is-link" role="button" tabindex="0" data-site="projects/shop.html" data-name="Магазин одежды">
           <div>
             <p class="project-name">Магазин одежды</p>
             <p class="project-desc">Каталог с фильтрами, корзина и оплата картой</p>
           </div>
-          <p class="project-tag">Интернет-магазин · 2024</p>
+          <p class="project-tag"><span>Магазин · 2024</span><span class="project-go">Смотреть →</span></p>
         </article>
 
-        <article class="project">
+        <article class="project is-link" role="button" tabindex="0" data-site="projects/photo.html" data-name="Портфолио фотографа">
           <div>
             <p class="project-name">Портфолио фотографа</p>
             <p class="project-desc">Галерея с ленивой загрузкой и плавными переходами между сериями</p>
           </div>
-          <p class="project-tag">Визитка · 2025</p>
+          <p class="project-tag"><span>Визитка · 2025</span><span class="project-go">Смотреть →</span></p>
         </article>
       </div>
       <p class="album-title" id="albumTitle"></p>
@@ -807,6 +918,7 @@
     function openAlbum(mode, source, title) {
       const isVideo = mode === "video";
 
+      albumView.dataset.mode = mode;
       albumTitle.textContent = title;
       albumVideo.hidden = !isVideo;
       projectsList.hidden = mode !== "projects";
@@ -827,12 +939,58 @@
       document.getElementById("albumBack").focus({ preventScroll: true });
     }
 
+    const siteView = document.getElementById("siteView");
+    const siteFrame = document.getElementById("siteFrame");
+    const siteName = document.getElementById("siteName");
+    const siteBack = document.getElementById("siteBack");
+
+    function openSite(source, name) {
+      siteFrame.src = source;
+      siteName.textContent = name;
+      siteView.classList.add("is-open");
+      siteView.setAttribute("aria-hidden", "false");
+      siteBack.focus({ preventScroll: true });
+    }
+
+    function closeSite() {
+      siteView.classList.remove("is-open");
+      siteView.setAttribute("aria-hidden", "true");
+    }
+
+    // Esc внутри встроенного сайта тоже закрывает просмотр
+    siteFrame.addEventListener("load", () => {
+      const doc = siteFrame.contentDocument;
+
+      if (!doc || doc.__escBound) return;
+
+      doc.__escBound = true;
+      doc.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !event.defaultPrevented) closeSite();
+      });
+    });
+
     function closeAlbum() {
+      closeSite();
       albumView.classList.remove("is-open");
       albumVideo.pause();
       root.classList.remove("is-locked");
       resumeTiles();
     }
+
+    document.querySelectorAll(".project[data-site]").forEach((card) => {
+      const open = () => openSite(card.dataset.site, card.dataset.name);
+
+      card.addEventListener("click", open);
+
+      card.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          open();
+        }
+      });
+    });
+
+    siteBack.addEventListener("click", closeSite);
 
     tileItems.forEach((item) => {
       const open = () => openAlbum(item.dataset.mode || "video", item.dataset.src, item.dataset.title);
@@ -854,7 +1012,11 @@
     });
 
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && albumView.classList.contains("is-open")) {
+      if (event.key !== "Escape") return;
+
+      if (siteView.classList.contains("is-open")) {
+        closeSite();
+      } else if (albumView.classList.contains("is-open")) {
         closeAlbum();
       }
     });
